@@ -3,4 +3,8 @@ import react from '@vitejs/plugin-react';
 
 export default defineConfig({
   plugins: [react()],
+  server: {
+    // En desarrollo, las llamadas a /api van al servidor Express (server/index.ts).
+    proxy: { '/api': 'http://localhost:3001' },
+  },
 });

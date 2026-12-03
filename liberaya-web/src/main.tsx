@@ -6,6 +6,7 @@ import esES from 'antd/locale/es_ES';
 import Layout from './components/Layout';
 import Home from './pages/Home';
 import Order from './pages/Order';
+import Confirmation from './pages/Confirmation';
 import './styles.css';
 
 const theme = {
@@ -30,6 +31,7 @@ createRoot(document.getElementById('root')!).render(
             <Route element={<Layout />}>
               <Route index element={<Home />} />
               <Route path="pedido" element={<Order />} />
+              <Route path="pedido/confirmado" element={<Confirmation />} />
             </Route>
           </Routes>
         </BrowserRouter>

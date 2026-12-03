@@ -1,6 +1,8 @@
 import { useNavigate } from 'react-router-dom';
 import { Button, Card, Col, Flex, Form, Radio, Row, Select, Typography } from 'antd';
 import { CARRIERS_BY_COUNTRY, MODELS_BY_BRAND, PLACEHOLDER, type PhoneSelection } from '../data';
+import { usePrice } from '../api';
+import PriceTag from './PriceTag';
 
 interface Props {
   value: PhoneSelection;
@@ -12,6 +14,7 @@ const toOptions = (list: string[]) => list.map((v) => ({ value: v, label: v }));
 export default function PriceCalculator({ value, onChange }: Props) {
   const navigate = useNavigate();
   const { brand, model, country, carrier } = value;
+  const priceState = usePrice(value);
 
   return (
     <Card className="calculator" id="liberar" styles={{ body: { padding: 32 } }}>
@@ -67,7 +70,7 @@ export default function PriceCalculator({ value, onChange }: Props) {
           <Typography.Text type="secondary" style={{ fontSize: 13 }}>
             {brand} {model} · {carrier} ({country})
           </Typography.Text>
-          <span className="price">{PLACEHOLDER.price} €</span>
+          <PriceTag {...priceState} />
         </Flex>
         <Typography.Text type="secondary" style={{ fontSize: 13 }}>
           Entrega: {PLACEHOLDER.delivery}
@@ -79,7 +82,8 @@ export default function PriceCalculator({ value, onChange }: Props) {
         size="large"
         block
         style={{ marginTop: 20, height: 52, fontWeight: 600 }}
-        onClick={() => navigate('/pedido', { state: value })}
+        disabled={!priceState.price}
+        onClick={() => navigate(`/pedido?${new URLSearchParams({ ...value })}`)}
       >
         Liberar mi móvil
       </Button>

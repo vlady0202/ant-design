@@ -56,8 +56,6 @@ export const FAQS = [
   { q: '¿Qué métodos de pago aceptáis?', a: '[MÉTODOS DE PAGO]' },
 ];
 
-export const PAYMENT_METHODS = ['Tarjeta', 'PayPal', '[OTRO MÉTODO]'];
-
 export interface PhoneSelection {
   brand: string;
   model: string;
