@@ -1,18 +1,11 @@
 import { useEffect, useState } from 'react';
-import { Link, Outlet, useLocation } from 'react-router-dom';
+import { Link, Outlet, useLocation, useNavigate } from 'react-router-dom';
 import { App, Button, Col, Dropdown, Form, Input, Modal, Row, Space } from 'antd';
 import { GlobalOutlined, LockOutlined } from '@ant-design/icons';
-import { BRAND_NAME, PLACEHOLDER } from '../data';
+import { BRAND_NAME } from '../data';
+import { stripLang, useDocumentLang, useI18n, withLang, type Lang } from '../i18n';
 
-const NAV = [
-  { to: '/#liberar', label: 'Liberar móvil' },
-  { to: '/#marcas', label: 'Marcas' },
-  { to: '/#como', label: 'Cómo funciona' },
-  { to: '/#opiniones', label: 'Opiniones' },
-  { to: '/#ayuda', label: 'Ayuda' },
-];
-
-const LANGUAGES = [
+const LANGUAGES: { key: Lang; label: string }[] = [
   { key: 'es', label: 'Español' },
   { key: 'en', label: 'English' },
 ];
@@ -25,38 +18,34 @@ function useScrollToHash() {
       window.scrollTo({ top: 0 });
       return;
     }
-    const el = document.getElementById(hash.slice(1));
-    el?.scrollIntoView({ behavior: 'smooth' });
+    document.getElementById(hash.slice(1))?.scrollIntoView({ behavior: 'smooth' });
   }, [pathname, hash]);
 }
 
 function OrderLookup({ open, onClose }: { open: boolean; onClose: () => void }) {
   const { message } = App.useApp();
+  const { t } = useI18n();
   const [form] = Form.useForm();
   return (
     <Modal
-      title="Consultar mi pedido"
+      title={t.lookup.title}
       open={open}
       onCancel={onClose}
-      okText="Consultar"
-      cancelText="Cancelar"
+      okText={t.lookup.ok}
+      cancelText={t.lookup.cancel}
       onOk={() =>
         form.validateFields().then(() => {
           // TODO: conectar con el backend de pedidos.
-          message.info('Consulta de pedidos pendiente de conectar con el sistema de pedidos.');
+          message.info(t.lookup.pending);
           onClose();
         })
       }
     >
       <Form form={form} layout="vertical" requiredMark={false}>
-        <Form.Item name="order" label="Nº de pedido" rules={[{ required: true, message: 'Introduce tu número de pedido' }]}>
+        <Form.Item name="order" label={t.lookup.order} rules={[{ required: true, message: t.lookup.orderRequired }]}>
           <Input />
         </Form.Item>
-        <Form.Item
-          name="email"
-          label="Email"
-          rules={[{ required: true, type: 'email', message: 'Introduce un email válido' }]}
-        >
+        <Form.Item name="email" label={t.lookup.email} rules={[{ required: true, type: 'email', message: t.lookup.emailInvalid }]}>
           <Input type="email" autoComplete="email" />
         </Form.Item>
       </Form>
@@ -66,45 +55,67 @@ function OrderLookup({ open, onClose }: { open: boolean; onClose: () => void }) 
 
 export default function Layout() {
   useScrollToHash();
-  const [lang, setLang] = useState('es');
+  useDocumentLang();
+  const { lang, t, to } = useI18n();
+  const location = useLocation();
+  const navigate = useNavigate();
   const [lookupOpen, setLookupOpen] = useState(false);
+
+  // Cambia de idioma quedándose en la misma página (y con los mismos parámetros).
+  const switchLang = (next: Lang) => {
+    if (next === lang) return;
+    navigate(withLang(stripLang(location.pathname), next) + location.search + location.hash);
+  };
+
+  const nav = [
+    { to: '/#liberar', label: t.header.nav.unlock },
+    { to: '/#marcas', label: t.header.nav.brands },
+    { to: '/#como', label: t.header.nav.how },
+    { to: '/#opiniones', label: t.header.nav.reviews },
+    { to: '/#ayuda', label: t.header.nav.help },
+  ];
 
   return (
     <>
       <div className="topbar">
         <div className="container" style={{ display: 'flex', flexWrap: 'wrap', gap: '8px 24px', justifyContent: 'space-between' }}>
-          <span>Pago seguro · Atención en español · Envío del código por email</span>
+          <span>{t.header.topbar}</span>
           <span>
-            ¿Dudas? <Link to="/#ayuda">Escríbenos</Link>
+            {t.header.questions} <Link to={to('/#ayuda')}>{t.header.writeUs}</Link>
           </span>
         </div>
       </div>
 
       <header className="site-header">
         <div className="container site-header-inner">
-          <Link to="/" className="logo">
+          <Link to={to('/')} className="logo">
             <span className="logo-mark">
               <LockOutlined />
             </span>
             {BRAND_NAME}
           </Link>
-          <nav aria-label="Principal" className="main-nav">
-            {NAV.map((item) => (
-              <Link key={item.to} to={item.to}>
+          <nav aria-label={t.header.navLabel} className="main-nav">
+            {nav.map((item) => (
+              <Link key={item.to} to={to(item.to)}>
                 {item.label}
               </Link>
             ))}
           </nav>
           <Space>
             <Dropdown
-              menu={{ items: LANGUAGES, selectable: true, selectedKeys: [lang], onClick: ({ key }) => setLang(key) }}
+              menu={{
+                items: LANGUAGES,
+                selectable: true,
+                selectedKeys: [lang],
+                onClick: ({ key }) => switchLang(key as Lang),
+              }}
             >
-              <Button icon={<GlobalOutlined />} aria-label="Cambiar idioma">
+              <Button icon={<GlobalOutlined />} aria-label={t.header.language}>
                 {lang.toUpperCase()}
               </Button>
             </Dropdown>
             <Button type="primary" ghost onClick={() => setLookupOpen(true)}>
-              Mi pedido
+              {t.header.myOrder}
             </Button>
           </Space>
         </div>
@@ -122,38 +133,38 @@ export default function Layout() {
                 {BRAND_NAME}
               </div>
               <p style={{ margin: 0, color: '#475569', fontSize: 14, lineHeight: 1.6 }}>
-                Liberación de móviles por IMEI. {PLACEHOLDER.address}
+                {t.footer.tagline} {t.ph.address}
               </p>
             </Col>
             <FooterColumn
-              title="Servicios"
+              title={t.footer.services}
               links={[
-                { to: '/#liberar', label: 'Liberar móvil' },
-                { to: '/#marcas', label: 'Liberar por marca' },
-                { to: '/pedido', label: 'Comprobar IMEI' },
+                { to: to('/#liberar'), label: t.footer.unlock },
+                { to: to('/#marcas'), label: t.footer.byBrand },
+                { to: to('/pedido'), label: t.footer.checkImei },
               ]}
             />
             <FooterColumn
-              title="Ayuda"
+              title={t.footer.help}
               links={[
-                { to: '/#ayuda', label: 'Preguntas frecuentes' },
-                { to: '/#ayuda', label: 'Contacto' },
+                { to: to('/#ayuda'), label: t.footer.faq },
+                { to: to('/#ayuda'), label: t.footer.contact },
               ]}
             />
             <FooterColumn
-              title="Legal"
+              title={t.footer.legal}
               links={[
-                { to: '/', label: 'Aviso legal' },
-                { to: '/', label: 'Privacidad y cookies' },
-                { to: '/', label: 'Condiciones de venta' },
+                { to: to('/'), label: t.footer.legalNotice },
+                { to: to('/'), label: t.footer.privacy },
+                { to: to('/'), label: t.footer.terms },
               ]}
             />
           </Row>
           <div className="footer-bottom">
             <span>
-              © {new Date().getFullYear()} {BRAND_NAME} · {PLACEHOLDER.company}
+              © {new Date().getFullYear()} {BRAND_NAME} · {t.ph.company}
             </span>
-            <span>Visa · Mastercard · PayPal · [OTROS]</span>
+            <span>Visa · Mastercard · PayPal · {t.ph.otherMethods}</span>
           </div>
         </div>
       </footer>

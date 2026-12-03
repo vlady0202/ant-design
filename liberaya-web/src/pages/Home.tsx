@@ -10,30 +10,19 @@ import {
 import PriceCalculator from '../components/PriceCalculator';
 import {
   BRAND_CARDS,
-  DEFAULT_SELECTION,
-  FAQS,
-  MODELS_BY_BRAND,
-  PLACEHOLDER,
-  POPULAR_CARRIERS,
-  REVIEWS,
   CARRIERS_BY_COUNTRY,
+  DEFAULT_SELECTION,
+  MODELS_BY_BRAND,
+  POPULAR_CARRIERS,
   type PhoneSelection,
 } from '../data';
+import { useI18n } from '../i18n';
 
 const { Title, Paragraph, Text } = Typography;
 
-const TRUST = [
-  { icon: <LockOutlined />, title: 'Pago seguro', text: 'Tarjeta, PayPal, [OTROS]' },
-  { icon: <RollbackOutlined />, title: 'Garantía de devolución', text: PLACEHOLDER.refund },
-  { icon: <MobileOutlined />, title: 'Por IMEI, a distancia', text: 'No hace falta enviar el móvil' },
-  { icon: <CustomerServiceOutlined />, title: 'Soporte en español', text: `Email y chat · ${PLACEHOLDER.supportHours}` },
-];
+const TRUST_ICONS = [<LockOutlined />, <RollbackOutlined />, <MobileOutlined />, <CustomerServiceOutlined />];
 
-const STEPS = [
-  { title: 'Elige tu móvil', text: 'Indica marca, modelo, país y operador al que está bloqueado.' },
-  { title: 'Introduce el IMEI y paga', text: 'Marca *#06# en el teléfono para ver tu IMEI. Pago seguro en un solo paso.' },
-  { title: 'Recibe el código', text: 'Te llega por email con las instrucciones. Sigue el estado en «Mi pedido».' },
-];
+const scrollToCalculator = () => document.getElementById('liberar')?.scrollIntoView({ behavior: 'smooth' });
 
 function SectionTitle({ children, extra }: { children: React.ReactNode; extra?: React.ReactNode }) {
   return (
@@ -47,19 +36,23 @@ function SectionTitle({ children, extra }: { children: React.ReactNode; extra?: 
 }
 
 export default function Home() {
+  const { t, label } = useI18n();
+  const h = t.home;
   const [selection, setSelection] = useState<PhoneSelection>(DEFAULT_SELECTION);
 
   const pickBrand = (brand: string) => {
     const known = MODELS_BY_BRAND[brand] ? brand : 'Otra';
     setSelection({ ...selection, brand: known, model: MODELS_BY_BRAND[known][0] });
-    document.getElementById('liberar')?.scrollIntoView({ behavior: 'smooth' });
+    scrollToCalculator();
   };
 
   const pickCarrier = (country: string, carrier: string) => {
     const list = CARRIERS_BY_COUNTRY[country];
     setSelection({ ...selection, country, carrier: list.includes(carrier) ? carrier : list[0] });
-    document.getElementById('liberar')?.scrollIntoView({ behavior: 'smooth' });
+    scrollToCalculator();
   };
+
+  const reviews = [1, 2, 3].map(() => ({ name: t.ph.name, country: t.ph.country, text: t.ph.reviewText, rating: 5 }));
 
   return (
     <>
@@ -70,25 +63,22 @@ export default function Home() {
             <Col xs={24} lg={12}>
               <Flex vertical gap={24}>
                 <span className="badge" style={{ alignSelf: 'flex-start' }}>
-                  Liberación por IMEI · Sin abrir el móvil
+                  {h.badge}
                 </span>
-                <h1>Libera tu móvil y úsalo con cualquier operador</h1>
-                <Paragraph style={{ fontSize: '1.125rem', color: '#475569', margin: 0, maxWidth: 520 }}>
-                  Elige tu marca, modelo y operador de origen. Te enviamos el código o las instrucciones de
-                  liberación por email, paso a paso.
-                </Paragraph>
+                <h1>{h.title}</h1>
+                <Paragraph style={{ fontSize: '1.125rem', color: '#475569', margin: 0, maxWidth: 520 }}>{h.lead}</Paragraph>
                 <ul className="check-list">
                   <li>
                     <CheckOutlined style={{ color: '#1D4ED8' }} />
-                    Válido para {PLACEHOLDER.brandCount} marcas y {PLACEHOLDER.carrierCount} operadores
+                    {h.validFor(t.ph.count, t.ph.count)}
                   </li>
                   <li>
                     <CheckOutlined style={{ color: '#1D4ED8' }} />
-                    Plazo de entrega: {PLACEHOLDER.delivery}
+                    {h.deliveryTime}: {t.ph.delivery}
                   </li>
                   <li>
                     <CheckOutlined style={{ color: '#1D4ED8' }} />
-                    Garantía de devolución: {PLACEHOLDER.refund}
+                    {h.refund}: {t.ph.refund}
                   </li>
                 </ul>
               </Flex>
@@ -101,17 +91,17 @@ export default function Home() {
       </section>
 
       {/* Franja de confianza */}
-      <section aria-label="Por qué elegirnos" className="section-white">
+      <section aria-label={h.trustLabel} className="section-white">
         <div className="container" style={{ padding: '28px 24px' }}>
           <Row gutter={[24, 24]}>
-            {TRUST.map((t) => (
-              <Col key={t.title} xs={24} sm={12} lg={6}>
+            {h.trust.map((item, i) => (
+              <Col key={item.title} xs={24} sm={12} lg={6}>
                 <div className="trust-item">
-                  {t.icon}
+                  {TRUST_ICONS[i]}
                   <Flex vertical>
-                    <Text strong>{t.title}</Text>
+                    <Text strong>{item.title}</Text>
                     <Text type="secondary" style={{ fontSize: 13 }}>
-                      {t.text}
+                      {item.text}
                     </Text>
                   </Flex>
                 </div>
@@ -124,9 +114,9 @@ export default function Home() {
       {/* Cómo funciona */}
       <section id="como" className="section anchor-target">
         <div className="container">
-          <SectionTitle>Cómo funciona</SectionTitle>
+          <SectionTitle>{h.howTitle}</SectionTitle>
           <Row gutter={[24, 24]}>
-            {STEPS.map((s, i) => (
+            {h.steps.map((s, i) => (
               <Col key={s.title} xs={24} md={8}>
                 <Card style={{ height: '100%' }} styles={{ body: { padding: 28 } }}>
                   <Flex vertical gap={14}>
@@ -148,7 +138,7 @@ export default function Home() {
       {/* Marcas */}
       <section id="marcas" className="section section-white anchor-target">
         <div className="container">
-          <SectionTitle>Libera por marca</SectionTitle>
+          <SectionTitle>{h.brandsTitle}</SectionTitle>
           <Row gutter={[16, 16]}>
             {BRAND_CARDS.map((b) => (
               <Col key={b} xs={12} sm={8} md={6} lg={3}>
@@ -157,7 +147,7 @@ export default function Home() {
                     {b}
                   </Text>
                   <Text type="secondary" style={{ fontSize: 13 }}>
-                    Liberar {b}
+                    {h.unlockBrand(b)}
                   </Text>
                 </button>
               </Col>
@@ -169,11 +159,11 @@ export default function Home() {
       {/* Operadores */}
       <section className="section">
         <div className="container">
-          <SectionTitle>Operadores más buscados</SectionTitle>
+          <SectionTitle>{h.carriersTitle}</SectionTitle>
           <Row gutter={[24, 24]}>
             {POPULAR_CARRIERS.map((g) => (
               <Col key={g.country} xs={24} md={8}>
-                <Card title={g.country} style={{ height: '100%' }}>
+                <Card title={label(g.country)} style={{ height: '100%' }}>
                   <Flex wrap gap={8}>
                     {g.items.map((op) => (
                       <Tag.CheckableTag
@@ -196,20 +186,14 @@ export default function Home() {
       {/* Opiniones */}
       <section id="opiniones" className="section reviews anchor-target">
         <div className="container">
-          <SectionTitle
-            extra={
-              <Text style={{ color: '#CBD5E1' }}>
-                {PLACEHOLDER.rating} / 5 · {PLACEHOLDER.reviewCount} opiniones verificadas
-              </Text>
-            }
-          >
-            Lo que dicen nuestros clientes
+          <SectionTitle extra={<Text style={{ color: '#CBD5E1' }}>{h.reviewsSummary(t.ph.rating, t.ph.reviewCount)}</Text>}>
+            {h.reviewsTitle}
           </SectionTitle>
           <Row gutter={[24, 24]}>
-            {REVIEWS.map((r, i) => (
+            {reviews.map((r, i) => (
               <Col key={i} xs={24} md={8}>
                 <figure className="review-card">
-                  <Rate disabled defaultValue={r.rating} aria-label={`Valoración: ${r.rating} de 5`} />
+                  <Rate disabled defaultValue={r.rating} aria-label={h.rating(r.rating)} />
                   <blockquote style={{ margin: 0, fontSize: 16, lineHeight: 1.6, color: '#E2E8F0' }}>{r.text}</blockquote>
                   <figcaption style={{ fontSize: 14, color: '#CBD5E1' }}>
                     {r.name} · {r.country}
@@ -225,13 +209,21 @@ export default function Home() {
       <section id="ayuda" className="section anchor-target">
         <div className="container" style={{ maxWidth: 880 }}>
           <Title level={2} style={{ textAlign: 'center', fontSize: '2.25rem', marginTop: 0, marginBottom: 28 }}>
-            Preguntas frecuentes
+            {h.faqTitle}
           </Title>
           <Collapse
             size="large"
             expandIconPlacement="end"
             style={{ background: '#fff' }}
-            items={FAQS.map((f, i) => ({ key: i, label: <Text strong>{f.q}</Text>, children: <Paragraph type="secondary" style={{ margin: 0 }}>{f.a}</Paragraph> }))}
+            items={h.faqs.map((f, i) => ({
+              key: i,
+              label: <Text strong>{f.q}</Text>,
+              children: (
+                <Paragraph type="secondary" style={{ margin: 0 }}>
+                  {f.a}
+                </Paragraph>
+              ),
+            }))}
           />
         </div>
       </section>
@@ -241,16 +233,12 @@ export default function Home() {
         <div className="cta-band">
           <Flex vertical gap={8} style={{ flex: '1 1 400px' }}>
             <Title level={2} style={{ margin: 0, color: '#fff', fontSize: '2rem' }}>
-              ¿Listo para liberar tu móvil?
+              {h.ctaTitle}
             </Title>
-            <Text style={{ color: '#DBEAFE', fontSize: '1.0625rem' }}>Calcula el precio en menos de un minuto.</Text>
+            <Text style={{ color: '#DBEAFE', fontSize: '1.0625rem' }}>{h.ctaText}</Text>
           </Flex>
-          <Button
-            size="large"
-            style={{ height: 52, padding: '0 28px', fontWeight: 600, color: '#1D4ED8' }}
-            onClick={() => document.getElementById('liberar')?.scrollIntoView({ behavior: 'smooth' })}
-          >
-            Empezar ahora
+          <Button size="large" style={{ height: 52, padding: '0 28px', fontWeight: 600, color: '#1D4ED8' }} onClick={scrollToCalculator}>
+            {h.ctaButton}
           </Button>
         </div>
       </section>

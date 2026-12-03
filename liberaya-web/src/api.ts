@@ -19,40 +19,50 @@ export interface CheckoutStatus {
   country?: string;
 }
 
-async function request<T>(url: string, init?: RequestInit): Promise<T> {
-  const res = await fetch(url, init);
-  const body = await res.json().catch(() => ({}));
-  if (!res.ok) throw new Error(body.error ?? 'Error de conexión');
+type Lang = 'es' | 'en';
+
+/** Llama a la API. El servidor responde los errores en el idioma indicado. */
+async function request<T>(url: string, lang: Lang, init?: RequestInit): Promise<T> {
+  const res = await fetch(url, { ...init, headers: { ...init?.headers, 'Accept-Language': lang } }).catch(() => null);
+  const body = res ? await res.json().catch(() => ({})) : {};
+  if (!res?.ok) throw new Error(body.error ?? (lang === 'en' ? 'Connection error' : 'Error de conexión'));
   return body as T;
 }
 
-export const formatPrice = (p: Price) =>
-  new Intl.NumberFormat('es-ES', { style: 'currency', currency: p.currency.toUpperCase() }).format(p.amount / 100);
+export const formatPrice = (p: Price, locale = 'es-ES') =>
+  new Intl.NumberFormat(locale, { style: 'currency', currency: p.currency.toUpperCase() }).format(p.amount / 100);
 
-export const fetchPrice = (s: PhoneSelection) => request<Price>(`/api/price?${new URLSearchParams({ ...s })}`);
+export const fetchPrice = (s: PhoneSelection, lang: Lang) =>
+  request<Price>(`/api/price?${new URLSearchParams({ ...s })}`, lang);
 
-export const createCheckout = (data: { selection: PhoneSelection; imei: string; name: string; email: string }) =>
-  request<{ url: string }>('/api/checkout', {
+export const createCheckout = (data: {
+  selection: PhoneSelection;
+  imei: string;
+  name: string;
+  email: string;
+  lang: Lang;
+}) =>
+  request<{ url: string }>('/api/checkout', data.lang, {
     method: 'POST',
     headers: { 'Content-Type': 'application/json' },
     body: JSON.stringify(data),
   });
 
-export const fetchCheckoutStatus = (sessionId: string) =>
-  request<CheckoutStatus>(`/api/checkout/${encodeURIComponent(sessionId)}`);
+export const fetchCheckoutStatus = (sessionId: string, lang: Lang) =>
+  request<CheckoutStatus>(`/api/checkout/${encodeURIComponent(sessionId)}`, lang);
 
 /** Precio de la selección actual, recargado cada vez que cambia. */
-export function usePrice(s: PhoneSelection) {
+export function usePrice(s: PhoneSelection, lang: Lang) {
   const [state, setState] = useState<{ price: Price | null; loading: boolean; error: string | null }>({
     price: null,
     loading: true,
     error: null,
   });
-  const key = `${s.brand}|${s.model}|${s.country}|${s.carrier}`;
+  const key = `${s.brand}|${s.model}|${s.country}|${s.carrier}|${lang}`;
   useEffect(() => {
     let alive = true;
     setState((prev) => ({ ...prev, loading: true, error: null }));
-    fetchPrice(s)
+    fetchPrice(s, lang)
       .then((price) => alive && setState({ price, loading: false, error: null }))
       .catch((e: Error) => alive && setState({ price: null, loading: false, error: e.message }));
     return () => {

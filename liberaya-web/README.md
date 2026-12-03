@@ -3,6 +3,12 @@
 Sitio en React + TypeScript + Ant Design (Vite), con pagos por **Stripe Checkout** a través de un
 pequeño servidor Express. «LiberaYa» es un nombre provisional.
 
+## Idiomas
+- Español en `/` e inglés en `/en` (mismas páginas: `/en/pedido`, `/en/pedido/confirmado`).
+- El selector de idioma de la cabecera cambia de versión sin salir de la página.
+- Todos los textos están en `src/i18n.tsx`; para añadir un idioma, crea otro diccionario con la misma forma.
+- El servidor responde los errores, la página de Stripe y las URLs de vuelta en el idioma del cliente.
+
 ## Páginas
 - `/` Portada: calculadora de precio (marca → modelo → país → operador) con el precio real del servidor,
   franja de confianza, cómo funciona, marcas, operadores, opiniones, preguntas frecuentes y pie.
@@ -46,4 +52,4 @@ npm start                   # el servidor sirve la web (dist/) y la API en el mi
 - Precios reales en `server/prices.ts` (por modelo o marca; `DEFAULT_PRICE_CENTS` es el precio por defecto).
 - Tramitar el pedido en el webhook (`server/index.ts`, `TODO`): guardarlo y pedir el código al proveedor.
 - Consulta de «Mi pedido» (`src/components/Layout.tsx`, `TODO`).
-- Textos entre corchetes en `src/data.ts` y traducción al inglés.
+- Textos entre corchetes (en los dos idiomas) en `src/i18n.tsx`.

@@ -60,8 +60,57 @@ app.post('/api/stripe/webhook', express.raw({ type: 'application/json' }), (req:
 
 app.use(express.json({ limit: '10kb' }));
 
+/* ------------------------------------------------------------------ */
+/* Idioma: la web envía Accept-Language: es | en.                      */
+/* ------------------------------------------------------------------ */
+type Lang = 'es' | 'en';
+const langOf = (req: Request): Lang => (req.get('accept-language')?.toLowerCase().startsWith('en') ? 'en' : 'es');
+
+const MSG = {
+  es: {
+    badSelection: 'Selección no válida',
+    noPrice: 'Esta combinación todavía no tiene precio',
+    badPhone: 'Selección de móvil no válida',
+    badImei: 'IMEI no válido',
+    badName: 'Nombre no válido',
+    badEmail: 'Email no válido',
+    stripeDown: 'No se pudo iniciar el pago. Inténtalo de nuevo.',
+    badId: 'Identificador no válido',
+    notFound: 'Pago no encontrado',
+    product: (brand: string, model: string) => `Liberación ${brand} ${model}`,
+    productDesc: (carrier: string, country: string, imei: string) => `Operador: ${carrier} (${country}) · IMEI ${imei}`,
+  },
+  en: {
+    badSelection: 'Invalid selection',
+    noPrice: 'This combination has no price yet',
+    badPhone: 'Invalid phone selection',
+    badImei: 'Invalid IMEI',
+    badName: 'Invalid name',
+    badEmail: 'Invalid email',
+    stripeDown: 'We could not start the payment. Please try again.',
+    badId: 'Invalid reference',
+    notFound: 'Payment not found',
+    product: (brand: string, model: string) => `${brand} ${model} unlock`,
+    productDesc: (carrier: string, country: string, imei: string) => `Carrier: ${carrier} (${country}) · IMEI ${imei}`,
+  },
+} satisfies Record<Lang, unknown>;
+
+// Nombres que se muestran en inglés en la página de Stripe (los valores se guardan en español).
+const EN_LABELS: Record<string, string> = {
+  Otra: 'Other',
+  'Otro modelo': 'Other model',
+  'Indica tu modelo': 'Model to be confirmed',
+  Otro: 'Other',
+  España: 'Spain',
+  México: 'Mexico',
+  'Estados Unidos': 'United States',
+  'Reino Unido': 'United Kingdom',
+};
+const show = (value: string, lang: Lang) => (lang === 'en' ? (EN_LABELS[value] ?? value) : value);
+
 /** Precio de una combinación marca/modelo/país/operador. */
 app.get('/api/price', (req: Request, res: Response) => {
+  const m = MSG[langOf(req)];
   const selection = {
     brand: String(req.query.brand ?? ''),
     model: String(req.query.model ?? ''),
@@ -69,12 +118,12 @@ app.get('/api/price', (req: Request, res: Response) => {
     carrier: String(req.query.carrier ?? ''),
   };
   if (!isKnownSelection(selection)) {
-    res.status(400).json({ error: 'Selección no válida' });
+    res.status(400).json({ error: m.badSelection });
     return;
   }
   const amount = getPriceCents(selection);
   if (amount === null) {
-    res.status(404).json({ error: 'Sin precio configurado para esta selección' });
+    res.status(404).json({ error: m.noPrice });
     return;
   }
   res.json({ amount, currency: CURRENCY });
@@ -82,15 +131,18 @@ app.get('/api/price', (req: Request, res: Response) => {
 
 /** Crea la sesión de Stripe Checkout y devuelve la URL de pago. */
 app.post('/api/checkout', async (req: Request, res: Response) => {
-  const { selection: rawSelection, imei, name, email } = (req.body ?? {}) as {
+  const { selection: rawSelection, imei, name, email, lang: rawLang } = (req.body ?? {}) as {
     selection?: Record<string, unknown>;
     imei?: unknown;
     name?: unknown;
     email?: unknown;
+    lang?: unknown;
   };
+  const lang: Lang = rawLang === 'en' ? 'en' : 'es';
+  const m = MSG[lang];
 
   if (!rawSelection || !isKnownSelection(rawSelection)) {
-    res.status(400).json({ error: 'Selección de móvil no válida' });
+    res.status(400).json({ error: m.badPhone });
     return;
   }
   // Solo los cuatro campos conocidos, nada más de lo que envíe el navegador.
@@ -101,29 +153,30 @@ app.post('/api/checkout', async (req: Request, res: Response) => {
     carrier: rawSelection.carrier,
   };
   if (typeof imei !== 'string' || !isValidImei(imei)) {
-    res.status(400).json({ error: 'IMEI no válido' });
+    res.status(400).json({ error: m.badImei });
     return;
   }
   if (typeof name !== 'string' || !name.trim() || name.length > 100) {
-    res.status(400).json({ error: 'Nombre no válido' });
+    res.status(400).json({ error: m.badName });
     return;
   }
   if (typeof email !== 'string' || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email) || email.length > 200) {
-    res.status(400).json({ error: 'Email no válido' });
+    res.status(400).json({ error: m.badEmail });
     return;
   }
   const amount = getPriceCents(selection);
   if (amount === null) {
-    res.status(409).json({ error: 'Esta combinación todavía no tiene precio' });
+    res.status(409).json({ error: m.noPrice });
     return;
   }
 
   const query = new URLSearchParams({ ...selection });
+  const base = lang === 'en' ? `${PUBLIC_URL}/en` : PUBLIC_URL;
   try {
     const session = await stripe.checkout.sessions.create({
       mode: 'payment',
       customer_email: email,
-      locale: 'es',
+      locale: lang,
       line_items: [
         {
           quantity: 1,
@@ -131,33 +184,34 @@ app.post('/api/checkout', async (req: Request, res: Response) => {
             currency: CURRENCY,
             unit_amount: amount,
             product_data: {
-              name: `Liberación ${selection.brand} ${selection.model}`,
-              description: `Operador: ${selection.carrier} (${selection.country}) · IMEI ${imei}`,
+              name: m.product(show(selection.brand, lang), show(selection.model, lang)),
+              description: m.productDesc(show(selection.carrier, lang), show(selection.country, lang), imei),
             },
           },
         },
       ],
       // Datos del pedido: llegan también al webhook.
-      metadata: { ...selection, imei, name: name.trim() },
+      metadata: { ...selection, imei, name: name.trim(), lang },
       payment_intent_data: {
         description: `${BRAND_NAME}: liberación ${selection.brand} ${selection.model}`,
         metadata: { ...selection, imei },
       },
-      success_url: `${PUBLIC_URL}/pedido/confirmado?session_id={CHECKOUT_SESSION_ID}`,
-      cancel_url: `${PUBLIC_URL}/pedido?${query.toString()}&cancelado=1`,
+      success_url: `${base}/pedido/confirmado?session_id={CHECKOUT_SESSION_ID}`,
+      cancel_url: `${base}/pedido?${query.toString()}&cancelado=1`,
     });
     res.json({ url: session.url });
   } catch (err) {
     console.error('Error al crear la sesión de Stripe:', (err as Error).message);
-    res.status(502).json({ error: 'No se pudo iniciar el pago. Inténtalo de nuevo.' });
+    res.status(502).json({ error: m.stripeDown });
   }
 });
 
 /** Estado de un pago, para la página de confirmación. */
 app.get('/api/checkout/:sessionId', async (req: Request, res: Response) => {
+  const m = MSG[langOf(req)];
   const id = String(req.params.sessionId);
   if (!/^cs_[A-Za-z0-9_]+$/.test(id)) {
-    res.status(400).json({ error: 'Identificador no válido' });
+    res.status(400).json({ error: m.badId });
     return;
   }
   try {
@@ -175,7 +229,7 @@ app.get('/api/checkout/:sessionId', async (req: Request, res: Response) => {
       country: s.metadata?.country,
     });
   } catch {
-    res.status(404).json({ error: 'Pago no encontrado' });
+    res.status(404).json({ error: m.notFound });
   }
 });
 

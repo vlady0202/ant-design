@@ -1,20 +1,6 @@
-// Contenido del sitio. Los valores entre corchetes son datos de negocio pendientes de rellenar.
+// Catálogo del sitio. Los textos visibles (en español e inglés) están en src/i18n.tsx.
 
 export const BRAND_NAME = 'LiberaYa';
-
-export const PLACEHOLDER = {
-  price: '[PRECIO]',
-  delivery: '[PLAZO]',
-  refund: '[CONDICIONES]',
-  supportHours: '[HORARIO]',
-  company: '[RAZÓN SOCIAL]',
-  address: '[DIRECCIÓN / DATOS DE LA EMPRESA]',
-  paymentProvider: '[PROVEEDOR DE PAGOS]',
-  brandCount: '[NÚMERO]',
-  carrierCount: '[NÚMERO]',
-  rating: '[VALORACIÓN MEDIA]',
-  reviewCount: '[Nº]',
-};
 
 export const MODELS_BY_BRAND: Record<string, string[]> = {
   Apple: ['iPhone 15', 'iPhone 14', 'iPhone 13', 'iPhone 12', 'Otro modelo'],
@@ -37,23 +23,6 @@ export const POPULAR_CARRIERS = [
   { country: 'España', items: ['Movistar', 'Vodafone', 'Orange', 'Yoigo'] },
   { country: 'México', items: ['Telcel', 'AT&T México', 'Movistar'] },
   { country: 'Estados Unidos', items: ['AT&T', 'T-Mobile', 'Verizon'] },
-];
-
-export const REVIEWS = [
-  { name: '[NOMBRE]', country: '[PAÍS]', text: '[TEXTO DE LA OPINIÓN]', rating: 5 },
-  { name: '[NOMBRE]', country: '[PAÍS]', text: '[TEXTO DE LA OPINIÓN]', rating: 5 },
-  { name: '[NOMBRE]', country: '[PAÍS]', text: '[TEXTO DE LA OPINIÓN]', rating: 5 },
-];
-
-export const FAQS = [
-  {
-    q: '¿Qué significa liberar un móvil?',
-    a: 'Quitar el bloqueo de operador para poder usar el teléfono con una SIM de cualquier compañía.',
-  },
-  { q: '¿Cómo encuentro mi IMEI?', a: 'Marca *#06# en el teléfono o búscalo en Ajustes › Información del teléfono.' },
-  { q: '¿Cuánto tarda?', a: '[PLAZO SEGÚN MARCA Y OPERADOR]' },
-  { q: '¿Qué pasa si no funciona?', a: '[POLÍTICA DE DEVOLUCIÓN]' },
-  { q: '¿Qué métodos de pago aceptáis?', a: '[MÉTODOS DE PAGO]' },
 ];
 
 export interface PhoneSelection {
