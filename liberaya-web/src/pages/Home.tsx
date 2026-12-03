@@ -17,12 +17,20 @@ import {
   type PhoneSelection,
 } from '../data';
 import { useI18n } from '../i18n';
-import heroArt from '../assets/hero.svg';
+import heroAvif560 from '../assets/hero-photo-560.avif';
+import heroAvif840 from '../assets/hero-photo-840.avif';
+import heroWebp560 from '../assets/hero-photo-560.webp';
+import heroWebp840 from '../assets/hero-photo-840.webp';
 import step1Art from '../assets/step-1.svg';
 import step2Art from '../assets/step-2.svg';
 import step3Art from '../assets/step-3.svg';
 
 const STEP_ART = [step1Art, step2Art, step3Art];
+
+// GIF transparente de 1×1: en móvil sustituye a la foto para no descargarla.
+const BLANK_PIXEL = 'data:image/gif;base64,R0lGODlhAQABAAAAACH5BAEKAAEALAAAAAABAAEAAAICTAEAOw==';
+// La foto ocupa como mucho 480 px de ancho en la columna izquierda.
+const HERO_SIZES = '(min-width: 1200px) 480px, 40vw';
 
 const { Title, Paragraph, Text } = Typography;
 
@@ -87,8 +95,21 @@ export default function Home() {
                     {h.refund}: {t.ph.refund}
                   </li>
                 </ul>
-                {/* Ilustración decorativa: solo en pantallas grandes. */}
-                <img src={heroArt} alt="" width={560} height={440} className="hero-art" decoding="async" />
+                {/* Foto principal: solo en pantallas grandes (en móvil no se descarga). */}
+                <picture>
+                  <source media="(max-width: 991px)" srcSet={BLANK_PIXEL} />
+                  <source type="image/avif" srcSet={`${heroAvif560} 560w, ${heroAvif840} 840w`} sizes={HERO_SIZES} />
+                  <source type="image/webp" srcSet={`${heroWebp560} 560w, ${heroWebp840} 840w`} sizes={HERO_SIZES} />
+                  <img
+                    src={heroWebp840}
+                    alt={h.heroAlt}
+                    width={840}
+                    height={720}
+                    className="hero-photo"
+                    fetchPriority="high"
+                    decoding="async"
+                  />
+                </picture>
               </Flex>
             </Col>
             <Col xs={24} lg={12} className="anchor-target">

@@ -16,7 +16,8 @@ pequeño servidor Express. «LiberaYa» es un nombre provisional.
 - `/pedido/confirmado` Comprueba el pago con Stripe y muestra la confirmación.
 
 ## Imágenes
-- Ilustraciones propias en SVG (`src/assets/`): portada y los tres pasos. Pesan muy poco y se ven nítidas a cualquier tamaño.
+- Foto principal de la portada (`src/assets/hero-photo-*.avif|webp`, generada con IA): AVIF/WebP en 560 y 840 px, entre 8 y 20 KB. Solo se descarga en pantallas grandes.
+- Ilustraciones propias en SVG (`src/assets/`) para los tres pasos; `hero.svg` es la base de la imagen para redes (`public/og-image.png`).
 - `public/favicon.svg`, `public/apple-touch-icon.png` y `public/og-image.png` (imagen al compartir en redes, 1200×630).
 - Para añadir fotos, guárdalas en WebP o AVIF con `width`/`height` en la etiqueta `<img>` y `loading="lazy"` si están por debajo de la primera pantalla.
 

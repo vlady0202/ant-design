@@ -253,16 +253,19 @@ h3,
   scroll-margin-top: 90px;
 }
 
-.hero-art {
+.hero-photo {
   width: 100%;
-  max-width: 440px;
+  max-width: 480px;
   height: auto;
   display: block;
   margin-top: 8px;
+  border-radius: 20px;
+  object-fit: cover;
+  box-shadow: 0 16px 40px rgba(15, 23, 42, 0.12);
 }
 
 @media (max-width: 991px) {
-  .hero-art {
+  .hero-photo {
     display: none;
   }
 }

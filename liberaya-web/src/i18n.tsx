@@ -89,6 +89,7 @@ const es = {
   home: {
     badge: 'Liberación por IMEI · Sin abrir el móvil',
     title: 'Libera tu móvil y úsalo con cualquier operador',
+    heroAlt: 'Manos insertando una tarjeta SIM en un smartphone',
     lead: 'Elige tu marca, modelo y operador de origen. Te enviamos el código o las instrucciones de liberación por email, paso a paso.',
     validFor: (b: string, c: string) => `Válido para ${b} marcas y ${c} operadores`,
     deliveryTime: 'Plazo de entrega',
@@ -261,6 +262,7 @@ const en: Dict = {
   home: {
     badge: 'IMEI unlocking · No need to open your phone',
     title: 'Unlock your phone and use it with any carrier',
+    heroAlt: 'Hands inserting a SIM card into a smartphone',
     lead: "Choose your brand, model and original carrier. We'll email you the unlock code or instructions, step by step.",
     validFor: (b: string, c: string) => `Works for ${b} brands and ${c} carriers`,
     deliveryTime: 'Delivery time',
