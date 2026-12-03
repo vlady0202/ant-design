@@ -15,6 +15,18 @@ pequeño servidor Express. «LiberaYa» es un nombre provisional.
 - `/pedido` IMEI (15 dígitos + dígito de control), nombre, email y aceptación de condiciones → página de pago de Stripe.
 - `/pedido/confirmado` Comprueba el pago con Stripe y muestra la confirmación.
 
+## Imágenes
+- Ilustraciones propias en SVG (`src/assets/`): portada y los tres pasos. Pesan muy poco y se ven nítidas a cualquier tamaño.
+- `public/favicon.svg`, `public/apple-touch-icon.png` y `public/og-image.png` (imagen al compartir en redes, 1200×630).
+- Para añadir fotos, guárdalas en WebP o AVIF con `width`/`height` en la etiqueta `<img>` y `loading="lazy"` si están por debajo de la primera pantalla.
+
+## Optimización
+- Fuentes servidas desde la propia web (`@fontsource`), sin peticiones a Google Fonts.
+- Las páginas de pedido y confirmación se cargan solo al visitarlas; React va en un archivo aparte para aprovechar la caché.
+- El servidor comprime las respuestas (gzip/brotli), guarda `/assets` en caché un año y no guarda el HTML.
+- SEO: `<html lang>`, título, descripción, canonical, hreflang ES/EN y Open Graph por idioma; `/robots.txt` y `/sitemap.xml` usan `PUBLIC_URL`.
+- Accesibilidad: contraste suficiente en los textos grises y etiquetas enlazadas a los campos.
+
 ## Cómo funciona el pago
 1. El navegador envía la selección, el IMEI, el nombre y el email a `POST /api/checkout`.
 2. El servidor valida todo, **calcula el precio él mismo** (`server/prices.ts`) y crea una sesión de Stripe Checkout.

@@ -110,7 +110,7 @@ export default function Layout() {
                 onClick: ({ key }) => switchLang(key as Lang),
               }}
             >
-              <Button icon={<GlobalOutlined />} aria-label={t.header.language}>
+              <Button icon={<GlobalOutlined />} aria-label={`${lang.toUpperCase()} · ${t.header.language}`}>
                 {lang.toUpperCase()}
               </Button>
             </Dropdown>

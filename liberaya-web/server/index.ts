@@ -1,6 +1,7 @@
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import express, { type Request, type Response } from 'express';
+import compression from 'compression';
 import Stripe from 'stripe';
 import { BRAND_NAME, isValidImei } from '../src/data';
 import { CURRENCY, getPriceCents, isKnownSelection } from './prices';
@@ -17,6 +18,16 @@ if (!secretKey) {
 const stripe = new Stripe(secretKey);
 
 const app = express();
+app.disable('x-powered-by');
+// Comprime (gzip/brotli) las respuestas de texto: HTML, JS, CSS, SVG y JSON.
+app.use(compression());
+// Cabeceras de seguridad básicas.
+app.use((_req, res, next) => {
+  res.setHeader('X-Content-Type-Options', 'nosniff');
+  res.setHeader('Referrer-Policy', 'strict-origin-when-cross-origin');
+  res.setHeader('X-Frame-Options', 'SAMEORIGIN');
+  next();
+});
 
 /* ------------------------------------------------------------------ */
 /* Webhook de Stripe: necesita el cuerpo SIN procesar para verificar  */
@@ -233,11 +244,30 @@ app.get('/api/checkout/:sessionId', async (req: Request, res: Response) => {
   }
 });
 
+/* SEO: robots.txt y sitemap.xml con la URL pública real. */
+const SITE_PAGES = ['/', '/en'];
+app.get('/robots.txt', (_req, res) => {
+  res.type('text/plain').send(`User-agent: *\nAllow: /\nDisallow: /api/\nDisallow: /pedido\nDisallow: /en/pedido\n\nSitemap: ${PUBLIC_URL}/sitemap.xml\n`);
+});
+app.get('/sitemap.xml', (_req, res) => {
+  const alt = `<xhtml:link rel="alternate" hreflang="es" href="${PUBLIC_URL}/"/><xhtml:link rel="alternate" hreflang="en" href="${PUBLIC_URL}/en"/>`;
+  const urls = SITE_PAGES.map((p) => `<url><loc>${PUBLIC_URL}${p}</loc>${alt}</url>`).join('');
+  res
+    .type('application/xml')
+    .send(`<?xml version="1.0" encoding="UTF-8"?><urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9" xmlns:xhtml="http://www.w3.org/1999/xhtml">${urls}</urlset>`);
+});
+
 /* En producción el mismo servidor sirve la web compilada (dist/). */
 if (process.env.NODE_ENV === 'production') {
   const dist = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../dist');
-  app.use(express.static(dist));
-  app.get(/^(?!\/api\/).*/, (_req, res) => res.sendFile(path.join(dist, 'index.html')));
+  // Los archivos de /assets llevan un hash en el nombre: se pueden guardar en caché un año.
+  app.use('/assets', express.static(path.join(dist, 'assets'), { immutable: true, maxAge: '1y', index: false }));
+  app.use(express.static(dist, { maxAge: '1h', index: false }));
+  // El HTML no se guarda en caché, para que cada versión nueva se vea al momento.
+  app.get(/^(?!\/api\/).*/, (_req, res) => {
+    res.setHeader('Cache-Control', 'no-cache');
+    res.sendFile(path.join(dist, 'index.html'));
+  });
 }
 
 app.listen(PORT, () => {

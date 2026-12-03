@@ -377,12 +377,55 @@ export function useI18n() {
   };
 }
 
-/** Mantiene <html lang>, el título y la descripción de la página en el idioma actual. */
+/** Pone (o crea) una etiqueta <meta>/<link> del <head>. */
+function setHead(selector: string, create: () => HTMLElement, attr: string, value: string) {
+  let el = document.head.querySelector<HTMLElement>(selector);
+  if (!el) {
+    el = create();
+    document.head.appendChild(el);
+  }
+  el.setAttribute(attr, value);
+}
+
+/**
+ * Mantiene el <head> en el idioma actual: <html lang>, título, descripción,
+ * canonical, enlaces hreflang entre versiones y etiquetas Open Graph.
+ */
 export function useDocumentLang() {
   const { lang, t } = useI18n();
+  const { pathname } = useLocation();
   useEffect(() => {
+    const origin = window.location.origin;
+    const base = stripLang(pathname);
+    const url = (l: Lang) => origin + withLang(base, l);
     document.documentElement.lang = lang;
     document.title = t.meta.title;
-    document.querySelector('meta[name="description"]')?.setAttribute('content', t.meta.description);
-  }, [lang, t]);
+    setHead('meta[name="description"]', () => Object.assign(document.createElement('meta'), { name: 'description' }), 'content', t.meta.description);
+    setHead('link[rel="canonical"]', () => Object.assign(document.createElement('link'), { rel: 'canonical' }), 'href', url(lang));
+    for (const l of LANGS) {
+      setHead(`link[rel="alternate"][hreflang="${l}"]`, () => {
+        const el = document.createElement('link');
+        el.rel = 'alternate';
+        el.hreflang = l;
+        return el;
+      }, 'href', url(l));
+    }
+    setHead('link[rel="alternate"][hreflang="x-default"]', () => {
+      const el = document.createElement('link');
+      el.rel = 'alternate';
+      el.hreflang = 'x-default';
+      return el;
+    }, 'href', url('es'));
+    const og = (property: string, content: string) =>
+      setHead(`meta[property="${property}"]`, () => {
+        const el = document.createElement('meta');
+        el.setAttribute('property', property);
+        return el;
+      }, 'content', content);
+    og('og:title', t.meta.title);
+    og('og:description', t.meta.description);
+    og('og:url', url(lang));
+    og('og:locale', lang === 'en' ? 'en_GB' : 'es_ES');
+    og('og:image', `${origin}/og-image.png`);
+  }, [lang, t, pathname]);
 }

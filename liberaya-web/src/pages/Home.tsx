@@ -17,6 +17,12 @@ import {
   type PhoneSelection,
 } from '../data';
 import { useI18n } from '../i18n';
+import heroArt from '../assets/hero.svg';
+import step1Art from '../assets/step-1.svg';
+import step2Art from '../assets/step-2.svg';
+import step3Art from '../assets/step-3.svg';
+
+const STEP_ART = [step1Art, step2Art, step3Art];
 
 const { Title, Paragraph, Text } = Typography;
 
@@ -81,6 +87,8 @@ export default function Home() {
                     {h.refund}: {t.ph.refund}
                   </li>
                 </ul>
+                {/* Ilustración decorativa: solo en pantallas grandes. */}
+                <img src={heroArt} alt="" width={560} height={440} className="hero-art" decoding="async" />
               </Flex>
             </Col>
             <Col xs={24} lg={12} className="anchor-target">
@@ -120,6 +128,7 @@ export default function Home() {
               <Col key={s.title} xs={24} md={8}>
                 <Card style={{ height: '100%' }} styles={{ body: { padding: 28 } }}>
                   <Flex vertical gap={14}>
+                    <img src={STEP_ART[i]} alt="" width={160} height={120} className="step-art" loading="lazy" decoding="async" />
                     <span className="step-number">{i + 1}</span>
                     <Title level={3} style={{ margin: 0, fontSize: '1.25rem' }}>
                       {s.title}

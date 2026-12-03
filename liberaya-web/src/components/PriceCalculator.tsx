@@ -25,6 +25,7 @@ export default function PriceCalculator({ value, onChange }: Props) {
       <Form layout="vertical" requiredMark={false}>
         <Form.Item label={t.calc.brand}>
           <Radio.Group
+            aria-label={t.calc.brand}
             optionType="button"
             buttonStyle="solid"
             value={brand}
@@ -37,8 +38,9 @@ export default function PriceCalculator({ value, onChange }: Props) {
         </Form.Item>
         <Row gutter={16}>
           <Col xs={24} sm={12}>
-            <Form.Item label={t.calc.model}>
+            <Form.Item label={t.calc.model} htmlFor="calc-model">
               <Select
+                id="calc-model"
                 showSearch
                 value={model}
                 options={toOptions(MODELS_BY_BRAND[brand])}
@@ -47,8 +49,9 @@ export default function PriceCalculator({ value, onChange }: Props) {
             </Form.Item>
           </Col>
           <Col xs={24} sm={12}>
-            <Form.Item label={t.calc.country}>
+            <Form.Item label={t.calc.country} htmlFor="calc-country">
               <Select
+                id="calc-country"
                 value={country}
                 options={toOptions(Object.keys(CARRIERS_BY_COUNTRY))}
                 onChange={(c) => onChange({ ...value, country: c, carrier: CARRIERS_BY_COUNTRY[c][0] })}
@@ -56,8 +59,9 @@ export default function PriceCalculator({ value, onChange }: Props) {
             </Form.Item>
           </Col>
         </Row>
-        <Form.Item label={t.calc.carrier}>
+        <Form.Item label={t.calc.carrier} htmlFor="calc-carrier">
           <Select
+            id="calc-carrier"
             showSearch
             value={carrier}
             options={toOptions(CARRIERS_BY_COUNTRY[country])}
@@ -89,7 +93,7 @@ export default function PriceCalculator({ value, onChange }: Props) {
         {t.calc.cta}
       </Button>
       <Typography.Paragraph type="secondary" style={{ textAlign: 'center', margin: '12px 0 0', fontSize: 13 }}>
-        {t.calc.unsure} <a href="#ayuda">{t.calc.unsureLink}</a>
+        {t.calc.unsure} <a href="#ayuda" style={{ textDecoration: 'underline' }}>{t.calc.unsureLink}</a>
       </Typography.Paragraph>
     </Card>
   );

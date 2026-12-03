@@ -7,7 +7,7 @@ h1,
 h2,
 h3,
 .display {
-  font-family: 'Space Grotesk', Inter, sans-serif !important;
+  font-family: 'Space Grotesk', 'Inter Variable', sans-serif !important;
   letter-spacing: -0.01em;
 }
 
@@ -251,4 +251,26 @@ h3,
 
 .anchor-target {
   scroll-margin-top: 90px;
+}
+
+.hero-art {
+  width: 100%;
+  max-width: 440px;
+  height: auto;
+  display: block;
+  margin-top: 8px;
+}
+
+@media (max-width: 991px) {
+  .hero-art {
+    display: none;
+  }
+}
+
+.step-art {
+  width: 100%;
+  height: auto;
+  aspect-ratio: 4 / 3;
+  border-radius: 12px;
+  display: block;
 }

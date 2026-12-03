@@ -1,0 +1,39 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 560 440" fill="none">
+  <circle cx="300" cy="220" r="200" fill="#EFF4FF"/>
+  <circle cx="300" cy="220" r="150" fill="#DBEAFE"/>
+  <path d="M120 300c40-30 70-10 100 10" stroke="#BFDBFE" stroke-width="10" stroke-linecap="round"/>
+  <path d="M430 110c30 10 50 40 45 70" stroke="#BFDBFE" stroke-width="10" stroke-linecap="round"/>
+  <!-- Teléfono -->
+  <g>
+    <rect x="215" y="58" width="170" height="330" rx="30" fill="#0F172A"/>
+    <rect x="227" y="72" width="146" height="302" rx="20" fill="#FFFFFF"/>
+    <rect x="276" y="80" width="48" height="10" rx="5" fill="#0F172A"/>
+    <!-- Barras de cobertura -->
+    <rect x="245" y="112" width="8" height="10" rx="2" fill="#1D4ED8"/>
+    <rect x="257" y="106" width="8" height="16" rx="2" fill="#1D4ED8"/>
+    <rect x="269" y="100" width="8" height="22" rx="2" fill="#1D4ED8"/>
+    <rect x="281" y="94" width="8" height="28" rx="2" fill="#1D4ED8"/>
+    <!-- Candado abierto -->
+    <circle cx="300" cy="210" r="56" fill="#EFF4FF"/>
+    <path d="M280 200v-18a20 20 0 0 1 38-8" stroke="#1D4ED8" stroke-width="10" stroke-linecap="round"/>
+    <rect x="268" y="198" width="64" height="48" rx="10" fill="#1D4ED8"/>
+    <circle cx="300" cy="218" r="6" fill="#FFFFFF"/>
+    <rect x="297" y="220" width="6" height="14" rx="3" fill="#FFFFFF"/>
+    <!-- Líneas de texto genéricas -->
+    <rect x="252" y="290" width="96" height="10" rx="5" fill="#CBD5E1"/>
+    <rect x="266" y="310" width="68" height="10" rx="5" fill="#E2E8F0"/>
+    <rect x="252" y="336" width="96" height="22" rx="11" fill="#1D4ED8"/>
+  </g>
+  <!-- Tarjeta SIM -->
+  <g transform="rotate(-14 130 160)">
+    <path d="M90 120h64l26 26v74a10 10 0 0 1-10 10H90a10 10 0 0 1-10-10v-90a10 10 0 0 1 10-10z" fill="#FFFFFF" stroke="#0F172A" stroke-width="5"/>
+    <rect x="98" y="158" width="64" height="52" rx="8" fill="#FBBF24"/>
+    <path d="M130 158v52M98 176h64M98 192h64" stroke="#B45309" stroke-width="3"/>
+  </g>
+  <!-- Insignia de verificación -->
+  <circle cx="420" cy="300" r="40" fill="#0F766E"/>
+  <path d="M402 300l12 12 24-26" stroke="#FFFFFF" stroke-width="9" stroke-linecap="round" stroke-linejoin="round"/>
+  <!-- Destellos -->
+  <path d="M470 220v20M460 230h20" stroke="#1D4ED8" stroke-width="5" stroke-linecap="round"/>
+  <path d="M150 360v16M142 368h16" stroke="#1D4ED8" stroke-width="5" stroke-linecap="round"/>
+</svg>
