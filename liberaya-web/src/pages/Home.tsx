@@ -98,7 +98,9 @@ export default function Home() {
                 {/* Foto principal: solo en pantallas grandes (en móvil no se descarga). */}
                 <picture>
                   <source media="(max-width: 991px)" srcSet={BLANK_PIXEL} />
-                  <source type="image/avif" srcSet={`${heroAvif560} 560w, ${heroAvif840} 840w`} sizes={HERO_SIZES} />
+                  {import.meta.env.VITE_DEMO !== '1' && (
+                    <source type="image/avif" srcSet={`${heroAvif560} 560w, ${heroAvif840} 840w`} sizes={HERO_SIZES} />
+                  )}
                   <source type="image/webp" srcSet={`${heroWebp560} 560w, ${heroWebp840} 840w`} sizes={HERO_SIZES} />
                   <img
                     src={heroWebp840}

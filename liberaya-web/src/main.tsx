@@ -1,6 +1,6 @@
 import { StrictMode, Suspense, lazy } from 'react';
 import { createRoot } from 'react-dom/client';
-import { BrowserRouter, Route, Routes } from 'react-router-dom';
+import { BrowserRouter, MemoryRouter, Route, Routes } from 'react-router-dom';
 import { App as AntApp, ConfigProvider, Spin } from 'antd';
 import esES from 'antd/locale/es_ES';
 import enGB from 'antd/locale/en_GB';
@@ -79,10 +79,13 @@ function LocalizedApp() {
   );
 }
 
+// La demo se publica dentro de un marco sin servidor: navega en memoria.
+const Router = import.meta.env.VITE_DEMO === '1' ? MemoryRouter : BrowserRouter;
+
 createRoot(document.getElementById('root')!).render(
   <StrictMode>
-    <BrowserRouter>
+    <Router>
       <LocalizedApp />
-    </BrowserRouter>
+    </Router>
   </StrictMode>,
 );

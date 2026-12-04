@@ -179,6 +179,7 @@ const es = {
   errors: {
     network: 'Error de conexión',
   },
+  demo: 'Versión de demostración: el precio es de ejemplo y el pago se simula (no se cobra nada).',
 };
 
 export type Dict = typeof es;
@@ -349,6 +350,7 @@ const en: Dict = {
   errors: {
     network: 'Connection error',
   },
+  demo: 'Demo version: the price is an example and payment is simulated (nothing is charged).',
 };
 
 const DICTS: Record<Lang, Dict> = { es, en };

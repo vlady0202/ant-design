@@ -1,9 +1,9 @@
 import { useState } from 'react';
-import { Link, useSearchParams } from 'react-router-dom';
+import { Link, useNavigate, useSearchParams } from 'react-router-dom';
 import { Alert, App, Button, Card, Checkbox, Col, Descriptions, Divider, Form, Input, Row, Steps, Typography } from 'antd';
 import { LockOutlined } from '@ant-design/icons';
 import { isValidImei } from '../data';
-import { createCheckout, selectionFromParams, usePrice } from '../api';
+import { IS_DEMO, createCheckout, selectionFromParams, usePrice } from '../api';
 import { useI18n } from '../i18n';
 import PriceTag from '../components/PriceTag';
 
@@ -26,11 +26,17 @@ export default function Order() {
   const { message } = App.useApp();
   const [form] = Form.useForm<OrderForm>();
   const [submitting, setSubmitting] = useState(false);
+  const navigate = useNavigate();
 
   const onFinish = async (values: OrderForm) => {
     setSubmitting(true);
     try {
       const { url } = await createCheckout({ selection, imei: values.imei, name: values.name, email: values.email, lang });
+      if (IS_DEMO) {
+        // Demo: sin Stripe, se simula un pago correcto.
+        navigate(to('/pedido/confirmado?session_id=cs_demo'));
+        return;
+      }
       // Redirige a la página de pago segura de Stripe.
       window.location.assign(url);
     } catch (e) {

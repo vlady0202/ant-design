@@ -50,6 +50,11 @@ stripe listen --forward-to localhost:3001/api/stripe/webhook
 
 Tarjeta de prueba: `4242 4242 4242 4242`, cualquier fecha futura y cualquier CVC.
 
+## Demo sin servidor
+`npm run build:demo` genera `dist-demo/`: la misma web con rutas relativas, navegación en memoria,
+precio de ejemplo y pago simulado (sin Stripe), con un aviso visible. Sirve para enseñarla en un
+alojamiento estático. No usar para vender.
+
 ## Producción
 ```bash
 npm run build

@@ -8,7 +8,8 @@
     "dev:api": "tsx watch --env-file-if-exists=.env server/index.ts",
     "build": "tsc -b && vite build",
     "start": "NODE_ENV=production tsx --env-file-if-exists=.env server/index.ts",
-    "preview": "vite preview"
+    "preview": "vite preview",
+    "build:demo": "tsc -b && vite build --mode demo"
   },
   "dependencies": {
     "@ant-design/icons": "^6.3.4",

@@ -21,6 +21,11 @@ export interface CheckoutStatus {
 
 type Lang = 'es' | 'en';
 
+/** Versión de demostración (sin servidor): precio de ejemplo y pago simulado. */
+export const IS_DEMO = import.meta.env.VITE_DEMO === '1';
+const DEMO_PRICE: Price = { amount: 2500, currency: 'eur' };
+let demoOrder: { selection: PhoneSelection; email: string } | null = null;
+
 /** Llama a la API. El servidor responde los errores en el idioma indicado. */
 async function request<T>(url: string, lang: Lang, init?: RequestInit): Promise<T> {
   const res = await fetch(url, { ...init, headers: { ...init?.headers, 'Accept-Language': lang } }).catch(() => null);
@@ -33,7 +38,9 @@ export const formatPrice = (p: Price, locale = 'es-ES') =>
   new Intl.NumberFormat(locale, { style: 'currency', currency: p.currency.toUpperCase() }).format(p.amount / 100);
 
 export const fetchPrice = (s: PhoneSelection, lang: Lang) =>
-  request<Price>(`/api/price?${new URLSearchParams({ ...s })}`, lang);
+  IS_DEMO
+    ? Promise.resolve(DEMO_PRICE)
+    : request<Price>(`/api/price?${new URLSearchParams({ ...s })}`, lang);
 
 export const createCheckout = (data: {
   selection: PhoneSelection;
@@ -41,15 +48,30 @@ export const createCheckout = (data: {
   name: string;
   email: string;
   lang: Lang;
-}) =>
-  request<{ url: string }>('/api/checkout', data.lang, {
+}) => {
+  if (IS_DEMO) {
+    demoOrder = { selection: data.selection, email: data.email };
+    return Promise.resolve({ url: 'demo' });
+  }
+  return request<{ url: string }>('/api/checkout', data.lang, {
     method: 'POST',
     headers: { 'Content-Type': 'application/json' },
     body: JSON.stringify(data),
   });
+};
 
 export const fetchCheckoutStatus = (sessionId: string, lang: Lang) =>
-  request<CheckoutStatus>(`/api/checkout/${encodeURIComponent(sessionId)}`, lang);
+  IS_DEMO
+    ? Promise.resolve<CheckoutStatus>({
+        status: 'complete',
+        paymentStatus: 'paid',
+        amount: DEMO_PRICE.amount,
+        currency: DEMO_PRICE.currency,
+        email: demoOrder?.email ?? null,
+        orderRef: 'DEMO',
+        ...(demoOrder?.selection ?? DEFAULT_SELECTION),
+      })
+    : request<CheckoutStatus>(`/api/checkout/${encodeURIComponent(sessionId)}`, lang);
 
 /** Precio de la selección actual, recargado cada vez que cambia. */
 export function usePrice(s: PhoneSelection, lang: Lang) {

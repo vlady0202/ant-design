@@ -3,6 +3,7 @@ import { Link, Outlet, useLocation, useNavigate } from 'react-router-dom';
 import { App, Button, Col, Dropdown, Form, Input, Modal, Row, Space } from 'antd';
 import { GlobalOutlined, LockOutlined } from '@ant-design/icons';
 import { BRAND_NAME } from '../data';
+import { IS_DEMO } from '../api';
 import { stripLang, useDocumentLang, useI18n, withLang, type Lang } from '../i18n';
 
 const LANGUAGES: { key: Lang; label: string }[] = [
@@ -77,6 +78,11 @@ export default function Layout() {
 
   return (
     <>
+      {IS_DEMO && (
+        <div role="note" style={{ background: '#FEF3C7', color: '#78350F', fontSize: 13, textAlign: 'center', padding: '8px 16px' }}>
+          {t.demo}
+        </div>
+      )}
       <div className="topbar">
         <div className="container" style={{ display: 'flex', flexWrap: 'wrap', gap: '8px 24px', justifyContent: 'space-between' }}>
           <span>{t.header.topbar}</span>
