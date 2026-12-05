@@ -62,6 +62,11 @@ EOF
 else
   echo "Se conservan las claves guardadas en $ENVF."
 fi
+if ! grep -q '^CB_NTFY_TOPIC=' "$ENVF"; then
+  TOPIC="cryptobot-$(od -An -N9 -tx1 /dev/urandom | tr -d ' \n')"
+  echo "CB_NTFY_TOPIC=$TOPIC" >> "$ENVF"
+fi
+TOPIC=$(grep '^CB_NTFY_TOPIC=' "$ENVF" | cut -d= -f2)
 
 say "Programando una pasada cada 5 minutos (systemd)"
 cat > /etc/systemd/system/crypto-bot.service <<EOF
@@ -99,6 +104,11 @@ systemctl start --no-block crypto-bot.service
 
 say "Listo"
 echo "El bot ya está funcionando. La primera pasada puede tardar unos minutos (revisa el historial atrasado)."
+echo
+echo "AVISOS EN TU IPHONE: instala la app gratuita 'ntfy', pulsa + y suscríbete a este tema:"
+echo "    $TOPIC"
+echo "(Guárdalo en privado: quien lo conozca podría leer los avisos.)"
+echo
 echo "Ver lo que hace en directo:   sudo journalctl -u crypto-bot -f"
 echo "Próxima pasada:               systemctl list-timers crypto-bot.timer"
 echo "Pararlo:                      sudo systemctl disable --now crypto-bot.timer"

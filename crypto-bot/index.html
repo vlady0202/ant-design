@@ -447,6 +447,7 @@ ul.plain li>span:first-child{flex:1;min-width:0;overflow-wrap:anywhere}
   </div>
   <div class="card" id="srvCard"><div class="cardH"><h2>Bot 24/7</h2></div>
     <div class="form"><label>Modo<select id="srvMode"><option value="local">Local (solo con la app abierta)</option><option value="server">Servidor 24/7</option></select></label><label>Repositorio<input id="srvRepo" placeholder="usuario/repositorio" autocapitalize="none" autocomplete="off"></label><label>Token de GitHub (opcional)<input id="srvTok" type="password" placeholder="github_pat_…" autocomplete="off"></label></div>
+    <p class="note" style="margin:0 0 8px"><b>Avisos en el iPhone:</b> instala la app gratuita <a href="https://apps.apple.com/app/ntfy/id1625396347" target="_blank" rel="noopener">ntfy</a>, pulsa + y suscríbete al tema que te mostró el instalador del servidor. Recibirás cada apertura, cierre, freno de pérdidas, error y un resumen diario.</p>
     <p class="note" style="margin:0">El token permite enviar órdenes y ajustes al servidor, y leer los datos si tu repositorio es privado. Créalo en <a href="https://github.com/settings/personal-access-tokens/new" target="_blank" rel="noopener">GitHub → Fine-grained token</a> con acceso solo a este repositorio y el permiso <b>Contents: Read and write</b>. Se guarda únicamente en este iPhone.</p></div>
   <div class="card" id="brkCard"><div class="cardH"><h2>Bróker: Kraken (demo)</h2><span class="note" id="brkAgo"></span></div>
     <div class="form"><label>Replicar operaciones del bot<select id="brkMode"><option value="off">Desactivado</option><option value="kraken-demo">Kraken Futures demo (dinero ficticio)</option></select></label></div>
@@ -488,6 +489,7 @@ ul.plain li>span:first-child{flex:1;min-width:0;overflow-wrap:anywhere}
     <div class="card"><div class="cardH"><h2>Diagnóstico</h2></div><ul class="plain" id="rsTips"></ul></div>
   </div>
   <div class="grid"><div class="card"><div class="cardH"><h2>Por moneda</h2></div><div class="scroll" id="rsSym"></div></div><div class="card"><div class="cardH"><h2>Por motivo de salida</h2></div><div class="scroll" id="rsWhy"></div></div></div>
+  <div class="card"><div class="cardH"><h2>Estrategias en vivo frente al Laboratorio</h2><span class="note">Se desactiva sola si pierde 0,5R de media en 5 operaciones o más</span></div><div class="scroll" id="rsLive"></div></div>
   <div class="card"><div class="cardH"><h2>Historial</h2></div><div class="scroll" id="rsHist"></div></div>
 </section>
 
@@ -637,7 +639,7 @@ async function ghRead(path){const[o,r]=ghRepo();
   if(res.status===404)return null;if(!res.ok)throw new Error('HTTP '+res.status);return res.text()}
 async function pullServer(){if(!isSrv()||SRV.busy)return;SRV.busy=true;
   try{const t=await ghRead('state.json');
-    if(t==null)SRV.err=PREF.token?'El servidor aún no ha guardado datos: espera su primera pasada (máximo 30 minutos).':'No encuentro los datos del servidor. Si tu repositorio es privado, añade tu token de GitHub en Presupuesto.';
+    if(t==null)SRV.err=PREF.token?'El servidor aún no ha guardado datos: espera su primera pasada (unos 5 minutos).':'No encuentro los datos del servidor. Si tu repositorio es privado, añade tu token de GitHub en Presupuesto.';
     else{const st=JSON.parse(t),keep={sym:S.set.sym,tf:S.set.tf,ind:S.set.ind},ran=st.server?.lastRun||0;
       if(SRV.pushed&&ran<SRV.pushed.t)st.set=Object.assign(st.set||{},SRV.pushed.set);else SRV.pushed=null;
       SRV.cmds=SRV.cmds.filter(c=>c.t>(st.server?.cmdT||0)&&now()-c.t<36e5*3);
@@ -656,7 +658,7 @@ async function pushSrv(cmd){
     const p=await fetch(u,{method:'PUT',headers:ghH(),body:JSON.stringify({message:cmd?'Orden desde la app: '+cmd.type:'Ajustes desde la app',content:b64e(JSON.stringify(cur)),branch:'bot-data',...(sha?{sha}:{})})});
     if(!p.ok)throw new Error(p.status===404||p.status===422?'el servidor aún no ha creado sus datos; espera su primera pasada':p.status===403?'el token no tiene permiso de escritura (Contents: Read and write)':'GitHub respondió '+p.status);
     SRV.pushed={t:now(),set:JSON.parse(JSON.stringify(S.set))};if(cmd)SRV.cmds.push(cur.cmds[cur.cmds.length-1]);render();
-    toast(cmd?'Orden enviada: el servidor la ejecuta en su próxima pasada (máx. 30 min)':'Ajustes enviados al servidor',true);if(cmd)log('Enviado al servidor: '+cmd.type+(cmd.sym?' '+cmd.sym:''));return true}
+    toast(cmd?'Orden enviada: el servidor la ejecuta en su próxima pasada (unos 5 min)':'Ajustes enviados al servidor',true);if(cmd)log('Enviado al servidor: '+cmd.type+(cmd.sym?' '+cmd.sym:''));return true}
   catch(e){toast('No se pudo enviar: '+e.message);return false}}
 function setMode(m){if(m===PREF.mode)return;PREF.mode=m;savePref();
   if(m==='server'){SRV.t=0;SRV.err='';pullServer()}
@@ -858,11 +860,14 @@ async function tick(){
     save();
   }finally{busy=false;liveUI();render()}
 }
+function liveByStrat(){const by={};if(typeof STRATS==='undefined')return by;S.history.forEach(h=>{const st=STRATS.find(x=>x.s===h.src);if(!st)return;const k=st.id+':'+(h.dir||1);(by[k]=by[k]||[]).push(h)});return by}
 let scanning=false;
 async function botScan(force){
   if(typeof isSrv==='function'&&isSrv())return;
   if(scanning||!force&&now()-(S.scanT||0)<300000)return;scanning=true;S.scanT=now();
   const act=activeStrats();S.lastSig=S.lastSig||{};
+  if(S.lab&&typeof STRATS!=='undefined')for(const[k,a]of Object.entries(liveByStrat())){const r=a.slice(-8),avg=r.reduce((x,h)=>x+(h.R||0),0)/r.length;
+    if(r.length>=5&&avg<=-.5&&S.set.strats?.[k]?.on){S.set.strats[k].on=false;S.set.strats[k].off='live';const st=STRATS.find(x=>x.id===k.split(':')[0]);log(`${st?st.n:k} (${k.endsWith(':-1')?'corto':'largo'}) desactivada: en vivo pierde ${avg.toFixed(2)}R de media en sus últimas ${r.length} operaciones`)}}
   const L3=S.history.slice().sort((a,b)=>b.t1-a.t1).slice(0,3);
   if(L3.length===3&&L3.every(h=>h.pnl<0)&&L3[2].t1>(S.cbT||0)){S.cbT=now();S.pauseUntil=now()+12*36e5;if(S.lab)S.lab.t=0;log('Freno de pérdidas: 3 pérdidas seguidas. Sin entradas nuevas durante 12 horas; el Laboratorio se revalida con datos frescos.')}
   const paused=now()<(S.pauseUntil||0);
@@ -1078,7 +1083,7 @@ R.panel=()=>{
     ${hit.length?`<div class=pills>${hit.map(s=>`<span class="pill ${S.scan[s].hits.some(h=>h.includes('corto'))?'dn':'up'}" title="${esc(S.scan[s].hits.join(', '))}">${esc(s)} · ${esc(S.scan[s].hits[0])}${S.scan[s].hits.length>1?' +'+(S.scan[s].hits.length-1):''}</span>`).join('')}</div>`:''}
     ${now()<(S.pauseUntil||0)?`<div class=note style="margin-top:8px;font-size:13px"><b class=dn>Freno de pérdidas activo</b> hasta ${dt(S.pauseUntil)}: tras 3 pérdidas seguidas no abre operaciones nuevas y revalida las estrategias.</div>`:''}
     <div class=row style="margin-top:10px"><button class="btn sm" data-go="lab">Ver estrategias</button></div></div></div>`;
-  $('#pSrv').innerHTML=isSrv()?`<div class=status><span class="dot ${SRV.err||S.server?.err?'off':SRV.t?'on':'wait'}" style="margin-top:6px"></span><div><b>Conectado al servidor 24/7</b><div class=note style="font-size:13px;margin-top:4px">${SRV.err?esc(SRV.err):!SRV.t?'Cargando datos del servidor…':S.server?.lastRun?`Última pasada ${ago(S.server.lastRun)} · ${S.server.runs} pasadas · revisa el mercado cada 30 minutos aunque cierres la app.${S.server.err?'<br><b class=dn>Error en la última pasada: '+esc(S.server.err)+'</b>':''}`:''}${SRV.cmds.length?`<br><b>${SRV.cmds.length} orden${SRV.cmds.length>1?'es':''} pendiente${SRV.cmds.length>1?'s':''}</b> (${SRV.cmds.map(c=>esc(c.type+(c.sym?' '+c.sym:''))).join(', ')}): se ejecutan en la próxima pasada.`:''}${SRV.pushed?'<br>Ajustes enviados; el servidor los aplica en su próxima pasada.':''}${PREF.token?'':'<br>Solo lectura: añade tu token de GitHub en Presupuesto para enviar órdenes y ajustes.'}</div><div class=row style="margin-top:8px"><button class="btn sm" data-srv="pull">Actualizar</button><button class="btn sm" data-srv="local">Volver a modo local</button></div></div></div>`
+  $('#pSrv').innerHTML=isSrv()?`<div class=status><span class="dot ${SRV.err||S.server?.err?'off':SRV.t?'on':'wait'}" style="margin-top:6px"></span><div><b>Conectado al servidor 24/7</b><div class=note style="font-size:13px;margin-top:4px">${SRV.err?esc(SRV.err):!SRV.t?'Cargando datos del servidor…':S.server?.lastRun?`Última pasada ${ago(S.server.lastRun)} · ${S.server.runs} pasadas · revisa el mercado cada 5 minutos aunque cierres la app.${S.server.err?'<br><b class=dn>Error en la última pasada: '+esc(S.server.err)+'</b>':''}`:''}${SRV.cmds.length?`<br><b>${SRV.cmds.length} orden${SRV.cmds.length>1?'es':''} pendiente${SRV.cmds.length>1?'s':''}</b> (${SRV.cmds.map(c=>esc(c.type+(c.sym?' '+c.sym:''))).join(', ')}): se ejecutan en la próxima pasada.`:''}${SRV.pushed?'<br>Ajustes enviados; el servidor los aplica en su próxima pasada.':''}${PREF.token?'':'<br>Solo lectura: añade tu token de GitHub en Presupuesto para enviar órdenes y ajustes.'}</div><div class=row style="margin-top:8px"><button class="btn sm" data-srv="pull">Actualizar</button><button class="btn sm" data-srv="local">Volver a modo local</button></div></div></div>`
     :SRV.peek?`<div class=status style="border-color:var(--acc)"><span class="dot on" style="margin-top:6px"></span><div><b>Tienes un bot 24/7 funcionando: ${fm(SRV.peek.eq)} · ${SRV.peek.n} posicion${SRV.peek.n===1?'':'es'}</b><div class=note style="font-size:13px;margin-top:4px">Ahora ves la cuenta local de este dispositivo (${fm(EQ())}), que es distinta. Abre la cuenta 24/7 para ver lo mismo en el iPhone, el iMac y cualquier otro dispositivo.</div><div class=row style="margin-top:8px"><button class="btn sm pri" data-srv="use">Ver la cuenta 24/7</button></div></div></div>`
     :`<div class=status><span class="dot wait" style="margin-top:6px"></span><div><b>Modo local: el bot solo opera con la app abierta</b><div class=note style="font-size:13px;margin-top:4px">Con el servidor 24/7 (Oracle Cloud) opera las 24 horas aunque cierres la app.</div><div class=row style="margin-top:8px"><button class="btn sm pri" data-srv="on">Usar el bot 24/7</button></div></div></div>`;
   $('#pPos').innerHTML=posTable(false);
@@ -1247,7 +1252,7 @@ R.budget=()=>{$('#srvMode').value=PREF.mode;
    $('#brkAgo').textContent=sn?'Sincronizado '+ago(sn.t):'';
    $('#brkStatus').innerHTML=!isSrv()?'<div class=status><div class=note style="font-size:13px">La conexión con Kraken la ejecuta el servidor 24/7. Activa primero el modo <b>Servidor 24/7</b> (arriba) con tu token de GitHub.</div></div>'
     :B.err?`<div class=status style="border-color:var(--dn)"><span class="dot off" style="margin-top:6px"></span><div><b class=dn>Error de conexión con Kraken</b><div class=note style="font-size:13px;margin-top:4px">${esc(B.err)}</div></div></div>`
-    :on&&!sn?'<div class=status><span class="dot wait" style="margin-top:6px"></span><div><b>Activado</b><div class=note style="font-size:13px;margin-top:4px">Se conectará en la próxima pasada del servidor (máx. 30 min).</div></div></div>'
+    :on&&!sn?'<div class=status><span class="dot wait" style="margin-top:6px"></span><div><b>Activado</b><div class=note style="font-size:13px;margin-top:4px">Se conectará en la próxima pasada del servidor (unos 5 min).</div></div></div>'
     :sn?`<div class=status><span class="dot on" style="margin-top:6px"></span><div style="flex:1;min-width:0"><b>Conectado a Kraken demo${isFinite(sn.equity)?' · saldo '+fm(sn.equity):''}</b><div class=note style="font-size:13px;margin-top:4px">${sn.positions.length?sn.positions.map(x=>`${esc(x.sym)} ${x.side==='short'?'corto':'largo'} ${x.size} @ ${fp(x.price)}`).join(' · '):'Sin posiciones abiertas en Kraken'} · ${sn.orders} órdenes de protección activas</div></div></div>`
     :'<div class=status><div class=note style="font-size:13px">Desactivado: el bot opera solo en el simulador.</div></div>';}const eq=EQ(),res=eq*S.set.reserve/100,inv=eq-S.cash,free=Math.max(0,S.cash-res);
   $('#bgBar').innerHTML=`<i style="width:${res/eq*100}%;background:var(--mut)"></i><i style="width:${inv/eq*100}%;background:var(--acc)"></i><i style="width:${free/eq*100}%;background:var(--up)"></i>`;
@@ -1290,6 +1295,8 @@ function groupBy(h,f){const m={};h.forEach(t=>{const k=f(t);(m[k]=m[k]||[]).push
 //@@ENGINE-END
 
 R.results=()=>{const h=S.history,st=stats(h),dd=maxDD(S.eq);
+  {const by=liveByStrat(),rows=Object.entries(by).map(([k,a])=>{const[id,d]=k.split(':'),s0=STRATS.find(x=>x.id===id),lab=S.lab?.res.find(x=>x.key===k),ls=stats(a);return{k,n:s0?s0.n:id,d:+d,ls,lab,cfg:S.set.strats?.[k]}}).sort((a,b)=>b.ls.n-a.ls.n);
+   $('#rsLive').innerHTML=rows.length?`<table><thead><tr><th>Estrategia</th><th>Lado</th><th class=num>Ops.</th><th class=num>Acierto</th><th class=num>R medio vivo</th><th class=num>R medio Lab</th><th>Estado</th></tr></thead><tbody>${rows.map(x=>`<tr><td><b>${esc(x.n)}</b></td><td>${x.d<0?'<span class="tag dn">Corto</span>':'<span class="tag up">Largo</span>'}</td><td class=num>${x.ls.n}</td><td class=num>${x.ls.wr.toFixed(0)}%</td><td class="num ${cls(x.ls.avgR)}"><b>${x.ls.avgR.toFixed(2)}R</b></td><td class="num ${cls(x.lab?.oos.avgR)}">${x.lab?x.lab.oos.avgR.toFixed(2)+'R':'—'}</td><td>${x.cfg?.off==='live'?'<span class="tag dn">Desactivada por resultados</span>':x.cfg?.on?'<span class="tag up">Activa</span>':'<span class="tag n">Inactiva</span>'}</td></tr>`).join('')}</tbody></table>`:'<div class=empty>Aparece cuando el bot cierre operaciones de sus estrategias.</div>'}
   $('#rsKpis').innerHTML=[[st.n,'Operaciones'],[st.n?st.wr.toFixed(0)+'%':'—','Acierto'],[st.n?(isFinite(st.pf)?st.pf.toFixed(2):'∞'):'—','Factor de beneficio'],[fs(st.tot),'P&L realizado',cls(st.tot)],[st.n?fs(st.exp):'—','Esperanza por op.'],[st.n?st.avgR.toFixed(2)+'R':'—','R medio'],[dd.toFixed(1)+'%','Caída máxima','dn']].map(([b,s,c])=>`<div class=kpi><b class="${c||''}">${b}</b><span>${s}</span></div>`).join('');
   drawLines($('#rsCurve'),[{d:S.eq,c:css('--acc'),fill:1}],'Opera unos minutos para ver la curva');
   const tips=[];

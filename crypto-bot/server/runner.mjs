@@ -10,6 +10,7 @@ import vm from 'node:vm';
 import { fileURLToPath } from 'node:url';
 import { createKraken, syncBroker } from './kraken.mjs';
 
+const RUN_T0 = Date.now();
 const here = path.dirname(fileURLToPath(import.meta.url));
 const html = fs.readFileSync(path.join(here, '..', 'index.html'), 'utf8');
 const parts = [...html.matchAll(/\/\/@@ENGINE-START\n([\s\S]*?)\/\/@@ENGINE-END/g)].map(m => m[1]);
@@ -85,7 +86,27 @@ if (store['cryptobot.v1']) {
   const key = process.env.KRAKEN_DEMO_KEY, secret = process.env.KRAKEN_DEMO_SECRET;
   const K = key && secret ? createKraken({ key, secret, base: process.env.KRAKEN_BASE || undefined, fetchImpl }) : null;
   await syncBroker(st0, settings && settings.cmds, K);
+  await notify(st0);
   store['cryptobot.v1'] = JSON.stringify(st0);
+}
+
+// Phone notifications through ntfy (https://ntfy.sh). The topic lives only in the server's env file.
+async function notify(st) {
+  const topic = (process.env.CB_NTFY_TOPIC || '').trim();
+  if (!topic) return;
+  const N = st.notify = Object.assign({ t: RUN_T0 - 1, day: '' }, st.notify || {});
+  const post = (title, body, tags) => fetchImpl(`${process.env.CB_NTFY_URL || 'https://ntfy.sh'}/${encodeURIComponent(topic)}`, { method: 'POST', headers: { Title: title, Tags: tags }, body }).catch(() => null);
+  const important = /^\[(24\/7|Kraken demo)\] ((Corto|Largo|Bot compró|Compra) |TP1|TP2|Stop|Breakeven|Manual|Freno|Parada|Error|Alerta|Laboratorio:|.*desactivada:)/;
+  const ev = (st.log || []).filter(l => l.t > N.t && important.test(l.m)).reverse().map(l => l.m.replace(/^\[24\/7\] /, ''));
+  if (ev.length) await post('Crypto Bot', ev.slice(-12).join('\n'), 'chart_with_upwards_trend');
+  const d = new Date(), key = d.toISOString().slice(0, 10);
+  if (d.getUTCHours() >= +(process.env.CB_NTFY_DAILY_UTC_HOUR || 13) && N.day !== key) {   // 13 UTC = about 8:00 a.m. in Florida
+    N.day = key;
+    const eq = st.eq && st.eq.length ? st.eq[st.eq.length - 1].v : st.cash, day = st.day ? eq - st.day.start : 0, start = st.start || 1000;
+    const h = st.history || [], wins = h.filter(x => x.pnl > 0).length, pos = (st.positions || []).map(p => `${p.sym} ${p.dir < 0 ? 'corto' : 'largo'}`).join(', ') || 'ninguna';
+    await post('Crypto Bot · resumen diario', `Capital: $${eq.toFixed(2)} (${eq >= start ? '+' : ''}${(eq - start).toFixed(2)} desde el inicio)\nHoy: ${day >= 0 ? '+' : ''}${day.toFixed(2)}\nOperaciones cerradas: ${h.length} (${wins} ganadoras)\nAbiertas: ${pos}`, 'bar_chart');
+  }
+  N.t = Date.now();
 }
 
 if (store['cryptobot.v1']) {
