@@ -446,7 +446,7 @@ ul.plain li>span:first-child{flex:1;min-width:0;overflow-wrap:anywhere}
     <div class="card"><div class="cardH"><h2>Exposición por moneda</h2></div><div class="scroll" id="bgCoins"></div></div>
   </div>
   <div class="card" id="srvCard"><div class="cardH"><h2>Bot 24/7</h2></div>
-    <div class="form"><label>Modo<select id="srvMode"><option value="local">Local (solo con la app abierta)</option><option value="server">Servidor 24/7 (GitHub Actions)</option></select></label><label>Repositorio<input id="srvRepo" placeholder="usuario/repositorio" autocapitalize="none" autocomplete="off"></label><label>Token de GitHub (opcional)<input id="srvTok" type="password" placeholder="github_pat_…" autocomplete="off"></label></div>
+    <div class="form"><label>Modo<select id="srvMode"><option value="local">Local (solo con la app abierta)</option><option value="server">Servidor 24/7</option></select></label><label>Repositorio<input id="srvRepo" placeholder="usuario/repositorio" autocapitalize="none" autocomplete="off"></label><label>Token de GitHub (opcional)<input id="srvTok" type="password" placeholder="github_pat_…" autocomplete="off"></label></div>
     <p class="note" style="margin:0">El token permite enviar órdenes y ajustes al servidor, y leer los datos si tu repositorio es privado. Créalo en <a href="https://github.com/settings/personal-access-tokens/new" target="_blank" rel="noopener">GitHub → Fine-grained token</a> con acceso solo a este repositorio y el permiso <b>Contents: Read and write</b>. Se guarda únicamente en este iPhone.</p></div>
   <div class="card" id="brkCard"><div class="cardH"><h2>Bróker: Kraken (demo)</h2><span class="note" id="brkAgo"></span></div>
     <div class="form"><label>Replicar operaciones del bot<select id="brkMode"><option value="off">Desactivado</option><option value="kraken-demo">Kraken Futures demo (dinero ficticio)</option></select></label></div>
@@ -602,7 +602,9 @@ async function viaSrc(fnC,fnB){
 const KC={};
 async function klines(sym,iv,limit=500,start){
   const key=S.set.src+sym+iv+limit;if(!start&&KC[key]&&now()-KC[key].t<30000)return KC[key].d;
-  const d=await viaSrc(()=>cdcK(sym,iv,limit,start),()=>binK(sym,iv,limit,start));if(!start)KC[key]={t:now(),d};return d;
+  let d=await viaSrc(()=>cdcK(sym,iv,limit,start),()=>binK(sym,iv,limit,start));
+  if(start&&(!d.length||d[0].t>start+2*IVMS[iv])){try{const alt=await(S.set.src==='bin'?cdcK(sym,iv,limit,start):binK(sym,iv,limit,start));if(alt.length&&(!d.length||alt[0].t<d[0].t))d=alt}catch(e){}}
+  if(!start)KC[key]={t:now(),d};return d;
 }
 const P={};
 function setP(s,o){const old=P[s]?.p;P[s]=Object.assign(P[s]||{},o);if(old&&o.p&&o.p!==old){P[s].dir=o.p>old?1:-1;P[s].ft=now()}}
@@ -616,7 +618,7 @@ async function livePrice(s){return viaSrc(async()=>{const r=await cdc('get-ticke
   async()=>{const d=await binGet('/api/v3/ticker/price?symbol='+s+'USDT');setP(s,{p:+d.price});return+d.price})}
 
 //@@ENGINE-END
-/* ---------- servidor 24/7 (GitHub Actions) ---------- */
+/* ---------- servidor 24/7 (datos en la rama bot-data) ---------- */
 const PK='cryptobot.pref';let PREF={mode:'local',repo:'vlady0202/ant-design',token:''};
 try{Object.assign(PREF,JSON.parse(localStorage.getItem(PK)||'{}'))}catch(e){}
 try{const m=location.hostname.match(/^([^.]+)\.github\.io$/),seg=location.pathname.split('/')[1];if(m&&seg&&!localStorage.getItem(PK))PREF.repo=m[1]+'/'+seg}catch(e){}
@@ -1078,7 +1080,7 @@ R.panel=()=>{
     <div class=row style="margin-top:10px"><button class="btn sm" data-go="lab">Ver estrategias</button></div></div></div>`;
   $('#pSrv').innerHTML=isSrv()?`<div class=status><span class="dot ${SRV.err||S.server?.err?'off':SRV.t?'on':'wait'}" style="margin-top:6px"></span><div><b>Conectado al servidor 24/7</b><div class=note style="font-size:13px;margin-top:4px">${SRV.err?esc(SRV.err):!SRV.t?'Cargando datos del servidor…':S.server?.lastRun?`Última pasada ${ago(S.server.lastRun)} · ${S.server.runs} pasadas · revisa el mercado cada 30 minutos aunque cierres la app.${S.server.err?'<br><b class=dn>Error en la última pasada: '+esc(S.server.err)+'</b>':''}`:''}${SRV.cmds.length?`<br><b>${SRV.cmds.length} orden${SRV.cmds.length>1?'es':''} pendiente${SRV.cmds.length>1?'s':''}</b> (${SRV.cmds.map(c=>esc(c.type+(c.sym?' '+c.sym:''))).join(', ')}): se ejecutan en la próxima pasada.`:''}${SRV.pushed?'<br>Ajustes enviados; el servidor los aplica en su próxima pasada.':''}${PREF.token?'':'<br>Solo lectura: añade tu token de GitHub en Presupuesto para enviar órdenes y ajustes.'}</div><div class=row style="margin-top:8px"><button class="btn sm" data-srv="pull">Actualizar</button><button class="btn sm" data-srv="local">Volver a modo local</button></div></div></div>`
     :SRV.peek?`<div class=status style="border-color:var(--acc)"><span class="dot on" style="margin-top:6px"></span><div><b>Tienes un bot 24/7 funcionando: ${fm(SRV.peek.eq)} · ${SRV.peek.n} posicion${SRV.peek.n===1?'':'es'}</b><div class=note style="font-size:13px;margin-top:4px">Ahora ves la cuenta local de este dispositivo (${fm(EQ())}), que es distinta. Abre la cuenta 24/7 para ver lo mismo en el iPhone, el iMac y cualquier otro dispositivo.</div><div class=row style="margin-top:8px"><button class="btn sm pri" data-srv="use">Ver la cuenta 24/7</button></div></div></div>`
-    :`<div class=status><span class="dot wait" style="margin-top:6px"></span><div><b>Modo local: el bot solo opera con la app abierta</b><div class=note style="font-size:13px;margin-top:4px">El servidor gratuito de GitHub opera las 24 horas aunque cierres la app.</div><div class=row style="margin-top:8px"><button class="btn sm pri" data-srv="on">Usar el bot 24/7</button></div></div></div>`;
+    :`<div class=status><span class="dot wait" style="margin-top:6px"></span><div><b>Modo local: el bot solo opera con la app abierta</b><div class=note style="font-size:13px;margin-top:4px">Con el servidor 24/7 (Oracle Cloud) opera las 24 horas aunque cierres la app.</div><div class=row style="margin-top:8px"><button class="btn sm pri" data-srv="on">Usar el bot 24/7</button></div></div></div>`;
   $('#pPos').innerHTML=posTable(false);
   $('#pWatch').innerHTML=`<table><thead><tr><th>Moneda</th><th class=num>Precio</th><th class=num>24h</th><th class=num>Score</th><th>Señal</th></tr></thead><tbody>${S.set.watch.map(s=>{const t=P[s]||{},r=S.scan[s];return`<tr data-sym="${esc(s)}"><td><b>${esc(s)}</b></td><td class="num ${flash(s)}">${fp(t.p)}</td><td class="num ${cls(t.ch)}">${pc(t.ch)}</td><td class=num>${sctag(r?.sc)}</td><td>${r?.hits?.length?r.hits.map(x=>`<span class="tag up">${esc(x)}</span>`).join(' '):r?'<span class=note>Sin señal</span>':'<span class=mut>…</span>'}</td></tr>`}).join('')}</tbody></table>`;
   $('#pLog').innerHTML=S.log.length?S.log.slice(0,6).map(l=>`<li><span>${esc(l.m)}</span><span class="note" style="white-space:nowrap">${ago(l.t)}</span></li>`).join(''):'<li class="empty">Sin actividad todavía.</li>';
